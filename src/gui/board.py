@@ -177,8 +177,6 @@ Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collid
 
         self.show_message_on_canvas(message=message, tags="finished_game_message")
 
-        bind = self.root.bind("<KeyPress>", lambda e: handle_selection(e))
-
         def handle_selection(e):
             self.root.unbind(sequence="<KeyPress>", funcid=bind)
             if e.keycode == 29:
@@ -186,6 +184,8 @@ Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collid
                 self.game_selection()
             elif e.keycode == 57:
                 self.root.quit()
+
+        bind = self.root.bind("<KeyPress>", func=handle_selection)
 
     def set_control_keys(self):
         """
