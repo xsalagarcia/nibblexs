@@ -1,4 +1,5 @@
 import tkinter as tk
+from functools import partial
 
 from src.game.game import Game
 from src.gui import *
@@ -194,7 +195,7 @@ Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collid
         """
         for worm, control_keys_group in zip(self.game.worms, controlkeys.control_keys):
             for key, direction in control_keys_group.items():
-                self.root.bind(sequence=key, func=lambda e, d=direction, w=worm: w.set_direction(d))
+                self.root.bind(sequence=key, func=partial(worm.set_direction, direction))
 
     def unset_control_keys(self):
         """

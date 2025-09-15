@@ -72,7 +72,7 @@ class Worm:
         if len(self.body) > self.length:
             return self.body.popitem(last=False)
 
-    def set_direction(self, direction: WormDirection):
+    def set_direction(self, direction: WormDirection, *args, **kwargs):
         """
         Changes worm direction for the next movement.
         If body length > 0, 180º changes are not allowed.

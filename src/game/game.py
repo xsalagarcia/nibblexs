@@ -121,4 +121,4 @@ class Game:
             self.worms.append(Worm(head_position=Point(x=(self.width // (players + 1)) * (i + 1), y=self.height // 2),
                                    color=worm_color[i],
                                    direction=WormDirection.UP if i % 2 == 0 else WormDirection.DOWN,
-                                   name=f"w_{i}"))
+                                   name=f"Player_{i + 1}"))
