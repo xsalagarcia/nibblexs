@@ -153,12 +153,12 @@ class Board:
         unbinding the keys and restarting the game with the selected number of players.
         :return:
         """
-        self.show_message_on_canvas("Type the numbers of players [1, 2, 3]. Press <Esc> to exit.")
-        binds = [self.root.bind(f"{i}", lambda e: handle_selection(e)) for i in range(1, 4)]
-
         def handle_selection(e):
-            [self.root.unbind(f"{i}", bind) for i, bind in enumerate(binds, start=1)]
+            [self.root.unbind(f"{i}") for i in range(1, 4)]
             self.restart_game_and_board(players=int(e.char))
+
+        self.show_message_on_canvas("Type the numbers of players [1, 2, 3]. Press <Esc> to exit.")
+        [self.root.bind(f"{i}", func=handle_selection) for i in range(1, 4)]
 
     def handle_finished_game(self):
         """
