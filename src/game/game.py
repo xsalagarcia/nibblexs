@@ -49,10 +49,14 @@ class Game:
             case _:
                 self.environment = set[Point]()
 
-    def move_the_game(self):
+    def move_the_game(self) -> tuple[list[str], list[dict[str, int | str]]]:
         """
         Move forward the game. The worm(s) advance one cell, they can eat or collide. Maybe could appear some eat.
-        :return: Refs to remove on GUI representation.
+        Resulting from moving the game, a list of elements to remove and elements to represent at gui are created and
+        returned.
+        :return: A tuple of two lists. The first list are the references to remove. The second list are the
+        new cells to represent (each element to represent is a dictionary with `x: int`, `y: int`, `color: str` and
+        `tag: str` keys).
         """
         refs_to_remove = []
         new_cells = []  # x, y, color, tag for each reference

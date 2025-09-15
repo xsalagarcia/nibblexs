@@ -34,7 +34,7 @@ class Board:
         """List of variables for binding with counters. Their value will be showed at GUI counters."""
 
         # Events for keys
-        self.set_events()
+        self.set_basic_events()
 
         self.game = Game(WIDTH // CELL_SIZE, HEIGHT // CELL_SIZE)
 
@@ -42,7 +42,8 @@ class Board:
 
     def restart_game_and_board(self, players: int):
         """
-        Removes all elements from canvas.
+        Removes all elements from canvas. Re-generates player counters and scores for the given players. Restart the
+        game. Paints the environment. Show the message for start playing.
         :param players: Number of players.
         :return:
         """
@@ -50,9 +51,10 @@ class Board:
         self.player_scores = [tk.Variable(value="0") for i in range(players)]
         self.set_counter()
         self.game.restart(players=players, environment=1)
-        self.show_message_on_canvas(message="Press <Space> to start, <Esc> to exit.", tags="start_message")
         for cell in self.game.environment:
             self.put_cell(cell.x, cell.y, color="cyan")
+        self.show_message_on_canvas(message="Press <Space> to start, <Esc> to exit.", tags="start_message")
+        self.set_control_keys()
 
     def put_cell(self, x: int, y: int, color: str, tag: str | None = None):
         """
@@ -75,18 +77,11 @@ class Board:
         """
         self.canvas.delete(tags)
 
-    def set_events(self):
+    def set_basic_events(self):
         """
-        Just a block that binds keys to player movements
+        Just a block that binds basic keys, like pause the game and exit.
         :return:
         """
-        # Player 1
-        for key, direction in controlkeys.player1.items():
-            self.root.bind(sequence=key, func=lambda e, d=direction: self.game.worms[0].set_direction(d))
-
-        # Player 2
-        for key, direction in controlkeys.player2.items():
-            self.root.bind(sequence=key, func=lambda e, d=direction: self.game.worms[1].set_direction(d))
 
         # Pause
         self.root.bind(sequence="<space>", func=self.handle_pause)
@@ -128,7 +123,7 @@ class Board:
             for worm, score in zip(self.game.worms, self.player_scores):
                 score.set(len(worm.body))
 
-            self.root.after(200, self.move)
+            self.root.after(100, self.move)
 
     def set_counter(self):
         """
@@ -167,10 +162,12 @@ class Board:
 
     def handle_finished_game(self):
         """
+        Deactivate control keys.
         Show finished game message and offers to play again or exit.
         If the user select to play again, self.game_selection() is called.
         :return:
         """
+        self.unset_control_keys()
 
         death_worms = [worm.name for worm in self.game.worms if not worm.is_alive]
 
@@ -189,3 +186,21 @@ Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collid
                 self.game_selection()
             elif e.keycode == 57:
                 self.root.quit()
+
+    def set_control_keys(self):
+        """
+        Set control keys for each worm in the game.
+        :return:
+        """
+        for worm, control_keys_group in zip(self.game.worms, controlkeys.control_keys):
+            for key, direction in control_keys_group.items():
+                self.root.bind(sequence=key, func=lambda e, d=direction, w=worm: w.set_direction(d))
+
+    def unset_control_keys(self):
+        """
+        Unset all possible control keys for the worms.
+        :return:
+        """
+        for control_keys_group in controlkeys.control_keys:
+            for key in control_keys_group.keys():
+                self.root.unbind(sequence=key)
