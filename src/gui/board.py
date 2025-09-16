@@ -111,10 +111,9 @@ class Board:
             # Move the game.
             refs_to_remove, new_cells = self.game.move_the_game()
 
-            for worm in self.game.worms:
-                if not worm.is_alive:
-                    self.handle_finished_game()
-                    return
+            if self.game.is_finished:
+                self.handle_finished_game()
+                return
 
             # GUI update
             for cell in new_cells:
@@ -154,6 +153,7 @@ class Board:
         unbinding the keys and restarting the game with the selected number of players.
         :return:
         """
+
         def handle_selection(e):
             [self.root.unbind(f"{i}") for i in range(1, 4)]
             self.restart_game_and_board(players=int(e.char))
@@ -170,17 +170,23 @@ class Board:
         """
         self.unset_control_keys()
 
-        death_worms = [worm.name for worm in self.game.worms if not worm.is_alive]
+        big_worms = [worm.name for worm in self.game.worms if self.game.max_worm_length <= worm.length]
 
-        message = f"""
+        if len(big_worms) > 0:
+            message = f"""
+Game over. {big_worms} {"have" if len(big_worms) > 1 else "has"} been reached max length!. Play again?? [Y/N]"
+            """
+        else:
+            death_worms = [worm.name for worm in self.game.worms if not worm.is_alive]
+            message = f"""
 Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collided. Play again?? [Y/N]"
-        """
+            """
 
         self.show_message_on_canvas(message=message, tags="finished_game_message")
 
         def handle_selection(e):
-            self.root.unbind(sequence="<KeyPress>", funcid=bind)
             if e.keycode == 29:
+                self.root.unbind(sequence="<KeyPress>", funcid=bind)
                 self.canvas.delete("finished_game_message")
                 self.game_selection()
             elif e.keycode == 57:
