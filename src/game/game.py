@@ -126,9 +126,8 @@ class Game:
                         new_food_type = WormFoodType.give_me_some_random_type()
                         self.food[new_food_point] = new_food_type
                         new_cells.append({"x": new_food_point.x, "y": new_food_point.y, "color": new_food_type.color,
-                                          "tag": f"food_{new_food_point.x}_{new_food_point.y}"})
+                                          "tag": f"food_{float(new_food_point.x)}_{float(new_food_point.y)}"})
                         self.food_generation_capacity -= new_food_type.value
-                    print(self.food_generation_capacity)
         return refs_to_remove, new_cells
 
     def create_worms(self, players: int):

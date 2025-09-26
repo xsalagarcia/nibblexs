@@ -15,7 +15,6 @@ class Board:
         # Root settings
         self.root = root
         self.root.title("Nibblexs")
-        self.root.wm_geometry(f"{WIDTH}x{HEIGHT + 30}")
         self.root.resizable(width=False, height=False)
 
         # Canvas creation
@@ -27,6 +26,8 @@ class Board:
         )
         self.canvas.pack()
 
+        self.canvas_text: str | None = None
+
         # Counter container creation.
         self.counter_frame = tk.Frame(self.root)
         self.counter_frame.pack()
@@ -37,9 +38,11 @@ class Board:
         # Events for keys
         self.set_basic_events()
 
-        self.game = Game(WIDTH // CELL_SIZE, HEIGHT // CELL_SIZE)
+        self.game = Game(WIDTH / CELL_SIZE, HEIGHT / CELL_SIZE)
 
         self.game_selection()
+
+        #self.root.bind("<Configure>", self.handle_resize)
 
     def restart_game_and_board(self, players: int):
         """
@@ -48,13 +51,14 @@ class Board:
         :param players: Number of players.
         :return:
         """
+        self.canvas_text = None
         self.canvas.delete("all")
         self.player_scores = [tk.Variable(value="0") for i in range(players)]
         self.set_counter()
         self.game.restart(players=players, environment=1)
         for cell in self.game.environment:
             self.put_cell(cell.x, cell.y, color="cyan")
-        self.show_message_on_canvas(message="Press <Space> to start, <Esc> to exit.", tags="start_message")
+        self.show_message_on_canvas(message="Press <Space> to start, <Esc> to exit.", tag="start_message")
         self.set_control_keys()
 
     def put_cell(self, x: int, y: int, color: str, tag: str | None = None):
@@ -90,6 +94,14 @@ class Board:
         # Exit on Esc key pressed.
         self.root.bind(sequence="<Escape>", func=lambda e: self.root.quit())
 
+        # Bigger canvas
+        self.root.bind(sequence="+", func=partial(self.handle_resize, 1.1))
+        self.root.bind(sequence='<KP_Add>', func=partial(self.handle_resize, 1.1))
+        # Smaller canvas
+        self.root.bind(sequence="-", func=partial(self.handle_resize, 0.9))
+        self.root.bind(sequence='<KP_Subtract>', func=partial(self.handle_resize, 0.9))
+
+
     def handle_pause(self, event):
         """
         Pause or resume the game. That is: self.game.is_paused changes their value and if the game is resumed,
@@ -99,7 +111,8 @@ class Board:
         """
         self.game.is_paused = not self.game.is_paused
         if not self.game.is_paused:
-            self.canvas.delete("start_message")
+            self.canvas_text = None
+            self.canvas.delete("centered_text")
             self.move()
 
     def move(self):
@@ -137,15 +150,17 @@ class Board:
         for i, score_player in enumerate(self.player_scores, start=1):
             tk.Label(self.counter_frame, text=f" Player {i}:", ).pack(side=tk.LEFT)
             tk.Label(self.counter_frame, textvariable=score_player).pack(side=tk.LEFT)
+        self.refit_root()
 
-    def show_message_on_canvas(self, message: str, tags: str | list[str] | tuple[str] | None = None):
+    def show_message_on_canvas(self, message: str, tag: str | None = None):
         """
-        Show a message in the center of the canvas.
+        Show a message in the center of the canvas. self.message will contain de message.
         :param message:
-        :param tags:
+        :param tag:
         :return:
         """
-        self.canvas.create_text(WIDTH // 2, HEIGHT // 2, text=message, fill="white", tags=tags)
+        self.canvas.create_text(WIDTH / 2, HEIGHT / 2, text=message, fill="white", tags=["centered_text", tag])
+        self.canvas_text = message
 
     def game_selection(self):
         """
@@ -182,12 +197,13 @@ Game over. {big_worms} {"have" if len(big_worms) > 1 else "has"} been reached ma
 Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collided. Play again?? [Y/N]"
             """
 
-        self.show_message_on_canvas(message=message, tags="finished_game_message")
+        self.show_message_on_canvas(message=message, tag="finished_game_message")
 
         def handle_selection(e):
             if e.keycode == 29:
                 self.root.unbind(sequence="<KeyPress>", funcid=bind)
-                self.canvas.delete("finished_game_message")
+                self.canvas_text = None
+                self.canvas.delete("centered_text")
                 self.game_selection()
             elif e.keycode == 57:
                 self.root.quit()
@@ -211,3 +227,53 @@ Game over. {death_worms} {"have" if len(death_worms) > 1 else "has"} been collid
         for control_keys_group in controlkeys.control_keys:
             for key in control_keys_group.keys():
                 self.root.unbind(sequence=key)
+
+    def handle_resize(self, factor: float, *args, **kwargs):
+        """
+        Called when resize has to be done. Change canvas size params and calls repaint canvas.
+        :param factor:
+        :return:
+        """
+        global WIDTH, HEIGHT, CELL_SIZE
+        WIDTH *= factor
+        HEIGHT *= factor
+        CELL_SIZE *= factor
+
+
+
+        self.canvas.config(height=HEIGHT, width=WIDTH)
+        # Automatically resize root to fit content
+        self.refit_root()
+
+        self.repaint_canvas()
+
+
+    def repaint_canvas(self):
+        self.canvas.delete("all")
+
+        # Worms
+        for worm in self.game.worms:
+            self.put_cell(x=worm.head_position.x, y=worm.head_position.y, color=worm.color,
+                          tag=f"{worm.name}_{worm.head_position.x}_{worm.head_position.y}")
+            for cell in worm.body:
+                self.put_cell(x=cell.x, y=cell.y, color=worm.color, tag=f"{worm.name}_{cell.x}_{cell.y}")
+
+        # Food
+        for food_point, food_type in self.game.food.items():
+            self.put_cell(x=food_point.x, y=food_point.y, color=food_type.color,
+                          tag=f"food_{food_point.x}_{food_point.y}")
+
+        # Environment
+        for cell in self.game.environment:
+            self.put_cell(cell.x, cell.y, color="cyan")
+
+        # Text
+
+        if self.canvas_text is not None:
+            self.show_message_on_canvas(message=self.canvas_text)
+
+        self.root.update()
+
+    def refit_root(self):
+        self.root.update_idletasks()
+        self.root.geometry(f"{self.root.winfo_reqwidth()}x{self.root.winfo_reqheight()}")
